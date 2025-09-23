@@ -1,0 +1,90 @@
+-- data.sql : Insert / Update / Delete examples for Task 2
+
+-- ========== INSERTs (including NULL / DEFAULT examples) ==========
+-- Insert authors (one with unknown country -> NULL)
+INSERT INTO Authors (name, country) VALUES
+('J.K. Rowling', 'UK'),
+('George R.R. Martin', 'USA'),
+('Arundhati Roy', NULL);  -- missing country, stored as NULL
+
+-- Insert books (one book with unknown author and missing year)
+INSERT INTO Books (title, genre, published_year, author_id) VALUES
+('Harry Potter and the Philosopher''s Stone', 'Fantasy', 1997, 1),
+('A Game of Thrones', 'Fantasy', 1996, 2),
+('The God of Small Things', 'Fiction', 1997, 3),
+('Mystery Book', NULL, NULL, NULL);  -- missing genre, year and author
+
+-- Insert members (one with missing email stored as NULL)
+INSERT INTO Members (name, email, join_date) VALUES
+('Aishwarya Pattanshetti', 'aishwarya@example.com', '2025-09-22'),
+('Bob Smith', NULL, '2025-09-20');
+
+-- Insert loans (one return_date is NULL because book not returned yet)
+INSERT INTO Loans (book_id, member_id, loan_date, return_date) VALUES
+(1, 1, '2025-09-22', '2025-10-01'),
+(2, 2, '2025-09-21', NULL);
+
+-- ========== CHECK what's inserted ==========
+SELECT 'Authors' AS table_name, count(*) FROM Authors;
+SELECT * FROM Authors ORDER BY author_id;
+
+SELECT 'Books' AS table_name, count(*) FROM Books;
+SELECT * FROM Books ORDER BY book_id;
+
+SELECT 'Members' AS table_name, count(*) FROM Members;
+SELECT * FROM Members ORDER BY member_id;
+
+SELECT 'Loans' AS table_name, count(*) FROM Loans;
+SELECT * FROM Loans ORDER BY loan_id;
+
+-- ========== FIND MISSING VALUES ==========
+-- How many books have no author?
+SELECT COUNT(*) AS books_without_author FROM Books WHERE author_id IS NULL;
+
+-- Which members have NULL email?
+SELECT * FROM Members WHERE email IS NULL;
+
+-- ========== UPDATE missing values (fill NULLs) ==========
+-- Example: update Bob's email
+UPDATE Members
+SET email = 'bob.smith@example.com'
+WHERE member_id = 2
+RETURNING *;
+
+-- Example: fill unknown book's published_year (only if currently NULL)
+UPDATE Books
+SET published_year = 2020
+WHERE book_id = 4 AND published_year IS NULL
+RETURNING *;
+
+-- Example: set a default country for authors with NULL
+UPDATE Authors
+SET country = 'Unknown'
+WHERE country IS NULL
+RETURNING *;
+
+-- ========== Use COALESCE in SELECT to show default values without changing data ==========
+SELECT book_id, title, COALESCE(genre, 'Genre not specified') AS genre_display,
+       COALESCE(published_year::text, 'Year unknown') AS year_display
+FROM Books;
+
+-- ========== DELETE rows (with WHERE) ==========
+-- Delete loans that are test/demo (example: loan_id = 99)
+-- (UNCOMMENT to run) DELETE FROM Loans WHERE loan_id = 99;
+
+-- Example: delete books that have no author (use carefully)
+DELETE FROM Books
+WHERE author_id IS NULL
+RETURNING *;
+
+-- ========== TRANSACTION example (safe testing) ==========
+BEGIN;
+-- temporary insert to test something
+INSERT INTO Members (name, email) VALUES ('Temp User', 'temp@example.com');
+-- check it
+SELECT * FROM Members WHERE name = 'Temp User';
+-- now rollback so it doesn't stay
+ROLLBACK;
+
+-- If you want to commit instead of rollback, use COMMIT;
+
